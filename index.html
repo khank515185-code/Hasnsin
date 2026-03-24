@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart QR Login - Real Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #1a1a1a; color: white; text-align: center; padding: 50px; }
+        .box { background: #222; padding: 30px; border-radius: 15px; display: inline-block; border: 1px solid #444; }
+        #qrcode { background: white; padding: 10px; border-radius: 8px; margin: 20px auto; display: inline-block; }
+        .status { color: #00ffcc; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>Smart Sync Login</h2>
+        <div id="qrcode"></div>
+        <p id="status">Scanning ka intezar hai...</p>
+    </div>
+
+<script>
+    // --- 1. FIREBASE CONFIG (Firebase console se copy karein) ---
+    const firebaseConfig = {
+        apiKey: "AlzaSyDDauCZSowz8dOGe6ZyNK5d-Az8ZdOcjFM",
+        databaseURL: "circle-offical-default-rtdb.firebaseio.com",
+        projectId: "1:142671758873:android:2a2d3c04f31894d4230c88"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionID = urlParams.get('s');
+
+    if (sessionID) {
+        // --- 1st MOBILE (SCANNER) ---
+        // Jaise hi page load hoga, bina button ke signal bhej dega
+        db.ref('sync/' + sessionID).set({ status: "AUTHORIZED" }).then(() => {
+            document.body.innerHTML = "<h1>Login Approved! ✅</h1><p>Ab aap dusre mobile ko dekhein.</p>";
+        });
+    } else {
+        // --- 2nd MOBILE (GENERATOR) ---
+        const newID = "LGN_" + Math.random().toString(36).substr(2, 9);
+        const scanURL = window.location.href + "?s=" + newID;
+        new QRCode(document.getElementById("qrcode"), { text: scanURL, width: 200, height: 200 });
+
+        // Database ko listen karna (Checking for signal)
+        db.ref('sync/' + newID).on('value', (snap) => {
+            if (snap.val() && snap.val().status === "AUTHORIZED") {
+                document.getElementById("status").innerText = "Success! Redirecting...";
+                setTimeout(() => { window.location.href = "https://instagram.com"; }, 1000);
+            }
+        });
+    }
+</script>
+</body>
+</html>
